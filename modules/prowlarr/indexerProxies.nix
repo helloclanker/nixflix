@@ -61,12 +61,16 @@ in
   };
 
   config.nixflix.prowlarr.config.indexerProxies =
-    optional (config.nixflix.enable && cfg.enable && config.nixflix.flaresolverr.enable)
-      {
-        name = "FlareSolverr";
-        host = "http://127.0.0.1:${toString config.nixflix.flaresolverr.port}";
-        tags = [ "flaresolverr" ];
-      };
+    optional (config.nixflix.enable && cfg.enable && config.nixflix.flaresolverr.enable) {
+      name = "FlareSolverr";
+      host = "http://127.0.0.1:${toString config.nixflix.flaresolverr.port}";
+      tags = [ "flaresolverr" ];
+    }
+    ++ optional (config.nixflix.enable && cfg.enable && config.nixflix.byparr.enable) {
+      name = "FlareSolverr";
+      host = "http://127.0.0.1:${toString config.nixflix.byparr.port}";
+      tags = [ "byparr" ];
+    };
 
   config.systemd.services."prowlarr-indexer-proxies" =
     mkIf (config.nixflix.enable && cfg.enable && cfg.config.apiKey != null)
@@ -76,12 +80,14 @@ in
           "prowlarr-config.service"
           "prowlarr-tags.service"
         ]
-        ++ optional config.nixflix.flaresolverr.enable "flaresolverr.service";
+        ++ optional config.nixflix.flaresolverr.enable "flaresolverr.service"
+        ++ optional config.nixflix.byparr.enable "byparr-wait.service";
         requires = [
           "prowlarr-config.service"
           "prowlarr-tags.service"
         ]
-        ++ optional config.nixflix.flaresolverr.enable "flaresolverr.service";
+        ++ optional config.nixflix.flaresolverr.enable "flaresolverr.service"
+        ++ optional config.nixflix.byparr.enable "byparr-wait.service";
         wantedBy = [ "multi-user.target" ];
 
         serviceConfig = {

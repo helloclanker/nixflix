@@ -11,6 +11,7 @@ let
 in
 {
   imports = [
+    ./byparr.nix
     ./downloadarr
     ./flaresolverr.nix
     ./globals.nix

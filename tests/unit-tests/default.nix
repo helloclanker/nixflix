@@ -175,6 +175,45 @@ in
     in
     assertTest "prowlarr-service-generation" hasAllServices;
 
+  # Test that byparr generates OCI container and indexer proxy services
+  byparr-service-generation =
+    let
+      config = evalConfig [
+        {
+          nixflix = {
+            enable = true;
+            byparr.enable = true;
+            prowlarr = {
+              enable = true;
+              config = {
+                hostConfig = {
+                  port = 9696;
+                  username = "admin";
+                  password = {
+                    _secret = "/run/secrets/prowlarr-pass";
+                  };
+                };
+                apiKey = {
+                  _secret = "/run/secrets/prowlarr-api";
+                };
+              };
+            };
+          };
+        }
+      ];
+      systemdUnits = config.config.systemd.services;
+      hasAllServices =
+        systemdUnits ? prowlarr && systemdUnits ? prowlarr-indexer-proxies && systemdUnits ? byparr-wait;
+      hasIndexerProxy = builtins.any (
+        p: p.name == "FlareSolverr" && builtins.elem "byparr" p.tags
+      ) config.config.nixflix.prowlarr.config.indexerProxies;
+    in
+    pkgs.runCommand "unit-test-byparr-service-generation" { } ''
+      ${check "byparr-has-all-services" hasAllServices}
+      ${check "byparr-registers-as-flaresolverr-proxy" hasIndexerProxy}
+      echo 'PASS: byparr-service-generation' > $out
+    '';
+
   # Test that prowlarr with indexers generates correct systemd units
   sabnzbd-service-generation =
     let
